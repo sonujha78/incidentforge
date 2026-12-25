@@ -11,5 +11,5 @@ docker pull "$IMAGE"
 set_env "${NEXT^^}_IMAGE" "$IMAGE"
 set_env "${NEXT^^}_VERSION" "$TAG"
 docker compose up -d --no-deps --wait "api-$NEXT"
-docker compose exec -T "api-$NEXT" python - < smoke.py
+docker compose exec -T "api-$NEXT" python - < smoke.py || { docker compose stop "api-$NEXT"; echo "deploy failed, traffic unchanged"; exit 1; }
 ./switch.sh "$NEXT"
