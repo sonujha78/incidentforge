@@ -10,4 +10,4 @@ COPY --from=build /venv /venv
 COPY common.py main.py metrics.py worker.py ./
 ENV PATH="/venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER 10001
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["opentelemetry-instrument", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

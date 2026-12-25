@@ -5,6 +5,10 @@ x-env: &env
   DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?}@postgres:5432/orders
   REDIS_URL: redis://redis:6379/0
   AMQP_URL: amqp://app:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
 
 x-deps: &deps
   postgres: {condition: service_healthy}
@@ -35,19 +39,19 @@ services:
   api-blue:
     <<: *api
     image: ${BLUE_IMAGE:-incidentforge-app:dev}
-    environment: {<<: *env, APP_VERSION: "${BLUE_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
+    environment: {<<: *env, OTEL_SERVICE_NAME: api-blue, APP_VERSION: "${BLUE_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
 
   api-green:
     <<: *api
     image: ${GREEN_IMAGE:-incidentforge-app:dev}
-    environment: {<<: *env, APP_VERSION: "${GREEN_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
+    environment: {<<: *env, OTEL_SERVICE_NAME: api-green, APP_VERSION: "${GREEN_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
 
   worker:
     image: incidentforge-app:dev
     build: ../app
     pull_policy: never
-    command: ["python", "worker.py"]
-    environment: *env
+    command: ["opentelemetry-instrument", "python", "worker.py"]
+    environment: {<<: *env, OTEL_SERVICE_NAME: worker}
     depends_on: *deps
     restart: unless-stopped
     mem_limit: 256m
