@@ -7,3 +7,4 @@ __pycache__/
 *.tfstate*
 *.log
 .pytest_cache/
+deploy/nginx/color/
