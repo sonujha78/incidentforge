@@ -1,40 +1,55 @@
 name: incidentforge
 
-x-app: &app
-  image: incidentforge-app:dev
+x-env: &env
+  DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?}@postgres:5432/orders
+  REDIS_URL: redis://redis:6379/0
+  AMQP_URL: amqp://app:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
+
+x-deps: &deps
+  postgres: {condition: service_healthy}
+  redis: {condition: service_healthy}
+  rabbitmq: {condition: service_healthy}
+
+x-api: &api
+  pull_policy: missing
   restart: unless-stopped
   mem_limit: 256m
-  environment:
-    DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?}@postgres:5432/orders
-    REDIS_URL: redis://redis:6379/0
-    AMQP_URL: amqp://app:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
+  depends_on: *deps
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+    interval: 5s
+    retries: 10
 
 services:
   nginx:
     image: nginx:1.29-alpine
     ports: ["127.0.0.1:8080:80"]
-    volumes: ["./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
-    depends_on: {api: {condition: service_healthy}}
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/color:/etc/nginx/color:ro
+    depends_on: {api-blue: {condition: service_healthy}}
     restart: unless-stopped
     mem_limit: 64m
 
-  api:
-    <<: *app
-    build: ../app
-    depends_on: &deps
-      postgres: {condition: service_healthy}
-      redis: {condition: service_healthy}
-      rabbitmq: {condition: service_healthy}
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
-      interval: 5s
-      retries: 10
+  api-blue:
+    <<: *api
+    image: ${BLUE_IMAGE:-incidentforge-app:dev}
+    environment: {<<: *env, APP_VERSION: "${BLUE_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
+
+  api-green:
+    <<: *api
+    image: ${GREEN_IMAGE:-incidentforge-app:dev}
+    environment: {<<: *env, APP_VERSION: "${GREEN_VERSION:-dev}", FAIL_ORDERS: "${FAIL_ORDERS:-0}"}
 
   worker:
-    <<: *app
+    image: incidentforge-app:dev
+    build: ../app
     pull_policy: never
     command: ["python", "worker.py"]
+    environment: *env
     depends_on: *deps
+    restart: unless-stopped
+    mem_limit: 256m
 
   postgres:
     image: postgres:17-alpine

@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import pika
@@ -50,7 +51,7 @@ def publish(order_id: int):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": os.getenv("APP_VERSION", "dev")}
 
 
 @app.get("/ready")
@@ -66,6 +67,8 @@ def ready():
 
 @app.post("/orders", status_code=201)
 def create_order(order: Order):
+    if os.getenv("FAIL_ORDERS") == "1":
+        raise HTTPException(500, "simulated bad release")
     order_id = insert_order(order)
     publish(order_id)
     return {"id": order_id, "status": "pending"}
