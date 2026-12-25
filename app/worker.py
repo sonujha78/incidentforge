@@ -20,6 +20,7 @@ def handle(ch, method, _props, body):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
+    logging.getLogger("pika").setLevel(logging.WARNING)
     pool.open(wait=True)
     _, channel = rabbit_channel()
     channel.basic_qos(prefetch_count=10)
