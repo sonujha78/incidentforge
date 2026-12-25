@@ -61,5 +61,8 @@ services:
     healthcheck: {test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"], interval: 10s, retries: 10}
 
 volumes:
-  pgdata:
-  rabbitdata:
+  pgdata: {external: true, name: incidentforge-pgdata}
+  rabbitdata: {external: true, name: incidentforge-rabbitdata}
+
+networks:
+  default: {external: true, name: incidentforge-net}

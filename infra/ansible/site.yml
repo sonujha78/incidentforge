@@ -1,0 +1,24 @@
+- name: Configure the IncidentForge host
+  hosts: localhost
+  connection: local
+  vars:
+    backup_dir: "{{ lookup('env', 'HOME') }}/incidentforge-backups"
+  tasks:
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Install backup script
+      ansible.builtin.copy:
+        src: files/backup.sh
+        dest: "{{ backup_dir }}/backup.sh"
+        mode: "0700"
+
+    - name: Schedule daily backup
+      ansible.builtin.cron:
+        name: incidentforge-db-backup
+        minute: "0"
+        hour: "13"
+        job: "{{ backup_dir }}/backup.sh >> {{ backup_dir }}/backup.log 2>&1"
