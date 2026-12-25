@@ -5,9 +5,9 @@ x-app: &app
   restart: unless-stopped
   mem_limit: 256m
   environment:
-    DATABASE_URL: postgresql://app:app@postgres:5432/orders
+    DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?}@postgres:5432/orders
     REDIS_URL: redis://redis:6379/0
-    AMQP_URL: amqp://app:app@rabbitmq:5672/
+    AMQP_URL: amqp://app:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
 
 services:
   nginx:
@@ -38,7 +38,7 @@ services:
 
   postgres:
     image: postgres:17-alpine
-    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: orders}
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}", POSTGRES_DB: orders}
     volumes: ["pgdata:/var/lib/postgresql/data"]
     restart: unless-stopped
     mem_limit: 512m
@@ -53,7 +53,7 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     hostname: rabbitmq
-    environment: {RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: app}
+    environment: {RABBITMQ_DEFAULT_USER: app, RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?}"}
     ports: ["127.0.0.1:15672:15672"]
     volumes: ["rabbitdata:/var/lib/rabbitmq"]
     restart: unless-stopped

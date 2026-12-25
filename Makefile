@@ -1,6 +1,9 @@
+RUN = sops exec-env deploy/secrets.enc.env
+DC = docker compose -f deploy/compose.yml
+
 up:
-	docker compose -f deploy/compose.yml up -d --build --wait
+	$(RUN) "$(DC) up -d --build --wait"
 down:
-	docker compose -f deploy/compose.yml down
+	$(RUN) "$(DC) down"
 logs:
-	docker compose -f deploy/compose.yml logs -f --tail=50
+	$(RUN) "$(DC) logs -f --tail=50"
