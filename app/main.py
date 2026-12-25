@@ -8,6 +8,7 @@ import redis
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+import metrics
 from common import QUEUE, REDIS_URL, pool, rabbit_channel
 
 log = logging.getLogger("api")
@@ -31,6 +32,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="IncidentForge Order API", lifespan=lifespan)
+metrics.setup(app)
 
 
 def insert_order(order: Order) -> int:

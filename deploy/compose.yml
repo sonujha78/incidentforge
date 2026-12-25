@@ -1,4 +1,5 @@
 name: incidentforge
+include: [compose.obs.yml]
 
 x-env: &env
   DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?}@postgres:5432/orders
