@@ -1,0 +1,8 @@
+.env
+*.key
+keys.txt
+__pycache__/
+.venv/
+.terraform/
+*.tfstate*
+*.log
